@@ -15,10 +15,10 @@ Verificadas contra [render.com/docs/free](https://render.com/docs/free) el 27/11
 
 | Limite del plan Free | Valor | Por que importa aca |
 |---|---|---|
-| Spin-down por inactividad | 15 min | El ping debe ser mas frecuente que eso (usamos 10 min) |
+| Spin-down por inactividad | 15 min | El ping debe ser mas frecuente que eso (el cron usa 11 min) |
 | Instance-hours | **750/mes por workspace** | 24/7 = **744 h** en un mes de 31 dias. Solo 6 h de margen, y el cupo es **compartido con todos los servicios Free del workspace**. Agotarlo suspende todo hasta el 1ro del mes siguiente |
 | Postgres Free | **expira 30 dias despues de crearse**, con 14 dias de gracia para pasarlo a pago; despues Render borra la base | El backend no arranca sin base. Ningun keep-alive salva esto |
-| Trafico anomalo | Render puede suspender un servicio Free que genere "un volumen de trafico inusualmente alto" | Un ping cada 10 min es volumen trivial; no hace falta ir mas agresivo |
+| Trafico anomalo | Render puede suspender un servicio Free que genere "un volumen de trafico inusualmente alto" | Un ping cada 11 min es volumen trivial; no hace falta ir mas agresivo |
 
 **La consecuencia de diseno:** pinguear 24/7 es tecnicamente posible pero deja el cupo al
 borde. Por eso el ping se limita a una **ventana horaria** (09:00-01:00 hora argentina,
@@ -33,7 +33,7 @@ contra las mismas 750 h.
 `AuthController.login()` solo renderiza una plantilla Thymeleaf: **no toca la base de datos**.
 Es el request mas barato que despierta el proceso, y ya es el `healthCheckPath` del
 `render.yaml`. Pinguear `/api/v1/products` en cambio despertaria el pool de conexiones y
-haria queries innecesarias cada 10 minutos.
+haria queries innecesarias en cada ping.
 
 ## Que se probo y que no funciono
 
@@ -57,12 +57,15 @@ scripts/install-keepalive-cron.sh uninstall  # la quita
 Instala en el crontab del usuario:
 
 ```
-*/10 9-23,0 * * *  flock -n <lock> bash scripts/keep-alive.sh >> ~/.local/state/malva/keepalive.log
+*/11 9-23,0 * * *  flock -n <lock> bash scripts/keep-alive.sh >> ~/.local/state/malva/keepalive.log
 ```
 
 - `9-23,0` son las 09:00-00:59 en la zona horaria **de la maquina**. El instalador avisa si
   no es hora argentina; `keep-alive.sh` igual descarta los pings fuera de su ventana.
 - `flock -n` evita que se superpongan dos ejecuciones durante un cold start.
+- `*/11` corre en los minutos 0, 11, 22, 33, 44 y 55: el hueco maximo es de 11 min (5 al
+  cambiar de hora), 4 min por debajo del corte de Render. `*/14`, el valor obvio, deja un
+  solo minuto de margen.
 - Solo toca su propia linea (la marca `# malva-keepalive`); el resto del crontab queda igual.
 
 **El limite: solo funciona con la maquina prendida y sin suspender.** Con la PC apagada
@@ -86,7 +89,7 @@ workflow manual por la API de GitHub**, y el ping sale desde el runner.
 | Metodo | `POST` |
 | Headers | `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28` |
 | Body | `{"ref":"main"}` |
-| Schedule | minutos `0,10,20,30,40,50`; horas `9-23` y `0`; zona `America/Argentina/Buenos_Aires` |
+| Schedule | minutos `0,11,22,33,44,55`; horas `9-23` y `0`; zona `America/Argentina/Buenos_Aires` |
 
 GitHub responde `204` si el dispatch se acepto. Los minutos de Actions son gratis en un
 repo publico. El token queda guardado en un servicio de terceros: por eso el alcance

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Instala, quita o muestra la entrada de crontab que corre keep-alive.sh cada
-# 10 minutos dentro de la ventana horaria, desde esta maquina.
+# 11 minutos dentro de la ventana horaria, desde esta maquina.
 #
 # Por que un cron local: Render rechaza en su borde los pings que salen de
 # cron-job.org (503 en ~2s, sin despertar el servicio), pero acepta los que
@@ -17,14 +17,16 @@
 #     maquina esta en hora argentina; si no, keep-alive.sh igual descarta los
 #     pings fuera de su ventana (KEEPALIVE_TZ), pero habra horas sin cubrir.
 #   - flock -n evita que se superpongan dos ejecuciones: el peor caso de
-#     keep-alive.sh son 300s, por debajo de los 10 min entre pings.
+#     keep-alive.sh son 300s, por debajo de los 11 min entre pings.
+#   - "*/11" corre en los minutos 0, 11, 22, 33, 44 y 55: el hueco maximo entre
+#     pings es de 11 minutos (al cambiar de hora es de 5), 4 min bajo el corte.
 #   - Solo funciona mientras esta maquina este encendida y sin suspender.
 #   - Variables opcionales: KEEPALIVE_SCHEDULE, KEEPALIVE_URL.
 
 set -euo pipefail
 
 MARKER="# malva-keepalive"
-SCHEDULE="${KEEPALIVE_SCHEDULE:-*/10 9-23,0 * * *}"
+SCHEDULE="${KEEPALIVE_SCHEDULE:-*/11 9-23,0 * * *}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT="$SCRIPT_DIR/keep-alive.sh"
