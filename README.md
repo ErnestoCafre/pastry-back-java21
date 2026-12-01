@@ -67,7 +67,7 @@ El seed carga un catalogo completo y operable, no solo el catalogo publico:
 
 Gracias a las recetas y ventas, el dashboard, el calculo de costos y el detalle de venta muestran datos reales desde el primer arranque.
 
-> **Nota:** Render Free Tier puede tardar ~1 minuto (se muestra página de carga de carga) en el primer request si el servicio esta inactivo. 
+> **Nota:** Render Free Tier puede tardar ~3 minutos (se muestra página de carga) en el primer request si el servicio esta inactivo. Ver [scripts/README.md](scripts/README.md).
 
 ### Endpoints publicos de la API
 
