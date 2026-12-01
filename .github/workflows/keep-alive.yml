@@ -10,7 +10,8 @@ name: Wake Render (manual)
 #     que tarda Render en dormir el servicio.
 #   - En un repo publico GitHub desactiva los schedules tras 60 dias sin
 #     actividad. Paso el 10/10/2026 y nada aviso.
-# El keep-alive periodico lo hace un monitor externo (ver scripts/README.md).
+# El keep-alive periodico lo hace un cron local (scripts/install-keepalive-cron.sh)
+# y, opcionalmente, cron-job.org disparando este workflow. Ver scripts/README.md.
 
 on:
   workflow_dispatch:
